@@ -5,9 +5,40 @@ using Debug = UnityEngine.Debug;
 
 namespace VRT.NativeLibraries.Webrtc
 {
- 
+    /// <summary>
+    /// Receive counters of one stream (a tile of a client, or a client's audio), cumulative since initialize()
+    /// (jvdrhoof/WebRTCConnector#14). Same layout as struct receive_stats in the connector's plugin.h: fields are
+    /// only ever added at the end. Create one with Create(), which sets struct_size.
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public struct receive_stats
+    {
+        public UInt32 struct_size;
+        public UInt32 reserved;
+        public UInt64 packets;            // packets received from the peer
+        public UInt64 bytes;              // bytes in those packets
+        public UInt64 frames_complete;    // frames of which all packets arrived
+        public UInt64 frames_incomplete;  // some packets arrived; discarded when a newer frame was complete
+        public UInt64 frames_missing;     // no packet arrived (gaps in the frame numbers)
+        public UInt64 frames_skipped;     // complete, but replaced by a newer one before the reader asked
+        public UInt64 frames_late;        // complete, but older than a frame the reader already took
+        public UInt64 packets_rejected;   // malformed, not fitting their frame, or duplicates; not used (also counted in packets)
+
+        public static receive_stats Create()
+        {
+            return new receive_stats { struct_size = (UInt32)Marshal.SizeOf<receive_stats>() };
+        }
+    }
+
     public unsafe class WebRTCConnectorPinvoke
     {
+        /// <summary>
+        /// The connector API version this wrapper is written for; pass it to initialize()
+        /// (jvdrhoof/WebRTCConnector#16). The connector accepts the same major version with a minor version that
+        /// isn't higher than its own.
+        /// </summary>
+        public const string api_version = "1.1";
+
         // Create string param callback delegate
         public delegate void debugCallback(IntPtr request, int console_level, int color, int size);
 
@@ -78,5 +109,17 @@ namespace VRT.NativeLibraries.Webrtc
         // Control messages (e.g., quality decision-making)
         [DllImport("WebRTCConnector")]
         public static extern int send_control_packet(byte* data, UInt32 size);
+
+        // Whether the Golang peer is ready; until then send_tile(), send_audio() and send_control_packet() refuse
+        // data (API 1.1, jvdrhoof/WebRTCConnector#15). Returns 1 when ready, 0 when not (or not initialized).
+        [DllImport("WebRTCConnector")]
+        public static extern int is_peer_ready();
+
+        // Receive counters (API 1.1, jvdrhoof/WebRTCConnector#14). Pass a receive_stats made with
+        // receive_stats.Create(). Return 0, or -1 if not initialized or nothing of that stream has arrived yet.
+        [DllImport("WebRTCConnector")]
+        public static extern int get_tile_receive_stats(UInt32 client_id, UInt32 tile_number, ref receive_stats stats);
+        [DllImport("WebRTCConnector")]
+        public static extern int get_audio_receive_stats(UInt32 client_id, ref receive_stats stats);
     }
 }
