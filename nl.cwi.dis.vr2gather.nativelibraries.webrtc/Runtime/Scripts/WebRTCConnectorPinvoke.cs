@@ -33,9 +33,10 @@ namespace VRT.NativeLibraries.Webrtc
     public unsafe class WebRTCConnectorPinvoke
     {
         /// <summary>
-        /// The connector API version this wrapper is written for; pass it to initialize()
-        /// (jvdrhoof/WebRTCConnector#16). The connector accepts the same major version with a minor version that
-        /// isn't higher than its own.
+        /// The connector API version this wrapper is written for (jvdrhoof/WebRTCConnector#16). initialize() passes
+        /// it by default: the version check is between this wrapper and the native library, which the caller
+        /// needn't know about. The connector accepts the same major version with a minor version that isn't
+        /// higher than its own.
         /// </summary>
         public const string api_version = "1.1";
 
@@ -86,7 +87,7 @@ namespace VRT.NativeLibraries.Webrtc
         // Initialization and cleanup
         [DllImport("WebRTCConnector")]
         public static extern int initialize(string ip_send, UInt32 port_send, string ip_recv, UInt32 port_recv,
-            UInt32 number_of_tiles, UInt32 client_id, string api_version);
+            UInt32 number_of_tiles, UInt32 client_id, string api_version = WebRTCConnectorPinvoke.api_version);
         [DllImport("WebRTCConnector")]
         public static extern void clean_up();
 
