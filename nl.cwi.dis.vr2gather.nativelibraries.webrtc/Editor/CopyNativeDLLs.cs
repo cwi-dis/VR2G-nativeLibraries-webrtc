@@ -52,7 +52,12 @@ namespace VRT.NativeLibraries.Webrtc {
             }
             else if (report.summary.platform == BuildTarget.StandaloneOSX)
             {
-                var dllOutputPath = Path.Combine(report.summary.outputPath, "Contents", "Libraries");
+                // outputPath is the application bundle, but game-ci passes it without .app (Unity appends it to the
+                // bundle, not to outputPath), so without this the libraries end up next to the bundle (#1).
+                string bundlePath = report.summary.outputPath;
+                if (!bundlePath.EndsWith(".app"))
+                    bundlePath += ".app";
+                var dllOutputPath = Path.Combine(bundlePath, "Contents", "Libraries");
                 return dllOutputPath;
             }
             else if (report.summary.platform == BuildTarget.Android)
